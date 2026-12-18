@@ -412,7 +412,16 @@ class FreehandMode(
         # button pressed down, and substitute the last-known good value.
         # Detail: https://github.com/mypaint/mypaint/issues/29
         drawstate = self._get_drawing_state(tdw)
-        if drawstate.button_down is not None:
+        # Some backends (seen on Wayland) keep reporting the last
+        # non-zero pressure while the pen hovers after being lifted,
+        # which would keep painting. Without a button down, a real
+        # pressure reading can only be stale, so ignore it. Faked
+        # pressure from the button handlers is left alone.
+        # Detail: https://github.com/mypaint/mypaint/issues/1283
+        if drawstate.button_down is None and fakepressure is None:
+            if pressure is not None:
+                pressure = 0.0
+        elif drawstate.button_down is not None:
             if pressure == 0.0:
                 pressure = drawstate.last_good_raw_pressure
             elif pressure is not None and np.isfinite(pressure):
